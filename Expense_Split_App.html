@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#007AFF">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Expense Splitter">
+    <link rel="manifest" href="manifest.json">
+    <title>Family Expense Splitter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 0;
+            margin: 0;
+        }
+
+        .header {
+            background: #007AFF;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .menu-icon {
+            font-size: 28px;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        h1 {
+            font-size: 20px;
+            white-space: nowrap;
+        }
+
+        .content {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            width: 100%;
+            background: #007AFF;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        /* Sidebar Menu */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100vh;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+            transition: left 0.3s ease;
+            z-index: 200;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar-header {
+            background: #007AFF;
+            color: white;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .sidebar-content {
+            padding: 20px;
+        }
+
+        .trip-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #007AFF;
+        }
+
+        .trip-item:hover {
+            background: #e9e9e9;
+        }
+
+        .trip-item-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .trip-item-date {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .small-delete-btn {
+            background: #ff3b30;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            width: auto;
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .small-delete-btn:hover {
+            background: #d32f2f;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 150;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .member-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .chip {
+            background: #e0e0e0;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .chip button {
+            background: none;
+            color: #ff3b30;
+            border: none;
+            padding: 0;
+            width: auto;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .split-number {
+            font-size: 48px;
+            font-weight: bold;
+            color: #007AFF;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .expense-info {
+            flex: 1;
+        }
+
+        .expense-desc {
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .expense-meta {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .expense-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .action-icon {
+            cursor: pointer;
+            font-size: 18px;
+            padding: 5px;
+        }
+
+        .summary-card {
+            background: #E3F2FD;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 16px;
+        }
+
+        .summary-amount {
+            font-weight: bold;
+        }
+
+        .settlement-title {
+            font-weight: bold;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .get-back {
+            color: #34C759;
+            font-weight: bold;
+        }
+
+        .owes {
+            color: #ff3b30;
+            font-weight: bold;
+        }
+
+        .settled {
+            color: #999;
+            font-weight: bold;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        .success-btn {
+            background: #34C759;
+        }
+
+        .warning-btn {
+            background: #FF9500;
+        }
+
+        .danger-btn {
+            background: #ff3b30;
+        }
+
+        .secondary-btn {
+            background: #999;
+        }
+
+        .trip-detail-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .trip-detail-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .trip-detail-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .trip-detail-actions button {
+            flex: 1;
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            margin-bottom: 10px;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Custom Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0,0,0,0.6);
+            z-index: 300;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-icon {
+            font-size: 48px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #333;
+            text-align: center;
+        }
+
+        .modal-body {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 24px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <span class="menu-icon" onclick="toggleSidebar()">☰</span>
+            <h1>💰 Family Expense Splitter</h1>
+        </div>
+    </div>
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">My Trips</div>
+        <div class="sidebar-content" id="sidebarContent">
+            <div class="empty-state">No saved trips</div>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+    <!-- Custom Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-icon" id="modalIcon"></div>
+            <div class="modal-header" id="modalHeader"></div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-actions" id="modalActions"></div>
+        </div>
+    </div>
+
+    <!-- Content Container -->
+    <div class="content">
+        <!-- Home Screen (New Trip Form) -->
+        <div class="screen active" id="homeScreen">
+            <div class="card">
+                <div class="card-title">Create New Trip</div>
+                <input type="text" id="tripName" placeholder="Enter trip name (e.g., Ooty Trip 2024)">
+                <button class="success-btn" onclick="saveNewTrip()">💾 Save Trip</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Add Members</div>
+                <input type="text" id="memberName" placeholder="Enter member name">
+                <button onclick="addMember()">Add Member</button>
+                <div class="member-list" id="memberList"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Split Between</div>
+                <input type="number" id="splitCount" placeholder="Number of people" oninput="updateSplitDisplay()" step="1">
+                <div class="split-number" id="splitDisplay">0 people</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title" id="expenseFormTitle">Add Expense</div>
+                <select id="memberSelect">
+                    <option value="">-- Select Member --</option>
+                </select>
+                <input type="text" id="expenseDesc" placeholder="Description (e.g., Van Charge)">
+                <input type="text" id="expenseAmount" placeholder="Amount (e.g., 100, 200, 300 = 600)" oninput="calculateSum()">
+                <div id="amountSum" style="font-size: 14px; color: #007AFF; margin-bottom: 10px; display: none;"></div>
+                <button id="expenseSubmitBtn" onclick="addExpense()">Add Expense</button>
+                <button id="expenseCancelBtn" class="secondary-btn" onclick="cancelEdit()" style="display: none;">Cancel</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Expenses</div>
+                <div id="expenseList" class="empty-state">No expenses added yet</div>
+            </div>
+
+            <div class="card summary-card" id="summary" style="display: none;">
+                <div class="card-title">Summary</div>
+                <div id="summaryContent"></div>
+            </div>
+        </div>
+
+        <!-- Trip Detail Screen -->
+        <div class="screen" id="tripDetailScreen">
+            <div class="trip-detail-header">
+                <button class="back-btn" onclick="showHomeScreen()">← Back to New Trip</button>
+                <div class="trip-detail-name" id="tripDetailName">Trip Name</div>
+                <div style="font-size: 14px;" id="tripDetailDate">Last modified: --</div>
+                <div class="trip-detail-actions">
+                    <button class="warning-btn" onclick="editTrip()">✏️ Edit</button>
+                    <button class="danger-btn" onclick="deleteCurrentTrip()">🗑️ Delete</button>
+                    <button class="success-btn" onclick="downloadTripReport()">📥 Report</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Members</div>
+                <div id="tripDetailMembers" class="member-list"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Expenses</div>
+                <div id="tripDetailExpenses"></div>
+            </div>
+
+            <div class="card summary-card">
+                <div class="card-title">Settlement Summary</div>
+                <div id="tripDetailSummary"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(function(registration) {
+                console.log('Service Worker registered');
+            }).catch(function(error) {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+
+        let currentScreen = 'home';
+        let currentTripName = '';
+        let members = [];
+        let expenses = [];
+        let splitCount = 0;
+        let editingExpenseId = null;
+        let allTrips = {};
+        let viewingTripName = '';
+
+        // Custom Modal Functions
+        function showAlert(icon, title, message, onOk) {
+            document.getElementById('modalIcon').textContent = icon;
+            document.getElementById('modalHeader').textContent = title;
+            document.getElementById('modalBody').textContent = message;
+            
+            const actionsHTML = `<button class="success-btn" onclick="closeModal(); ${onOk ? 'modalCallback()' : ''}">OK</button>`;
+            document.getElementById('modalActions').innerHTML = actionsHTML;
+            
+            if (onOk) window.modalCallback = onOk;
+            
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function showConfirm(icon, title, message, onConfirm, onCancel) {
+            document.getElementById('modalIcon').textContent = icon;
+            document.getElementById('modalHeader').textContent = title;
+            document.getElementById('modalBody').textContent = message;
+            
+            const actionsHTML = `
+                <button class="secondary-btn" onclick="closeModal(); ${onCancel ? 'modalCancelCallback()' : ''}">Cancel</button>
+                <button class="danger-btn" onclick="closeModal(); modalConfirmCallback()">Confirm</button>
+            `;
+            document.getElementById('modalActions').innerHTML = actionsHTML;
+            
+            window.modalConfirmCallback = onConfirm;
+            if (onCancel) window.modalCancelCallback = onCancel;
+            
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        // Initialize
+        function init() {
+            loadAllTrips();
+            renderSidebar();
+            render();
+        }
+
+        // Load all trips
+        function loadAllTrips() {
+            const saved = localStorage.getItem('allTrips');
+            if (saved) allTrips = JSON.parse(saved);
+        }
+
+        // Save all trips
+        function saveAllTrips() {
+            localStorage.setItem('allTrips', JSON.stringify(allTrips));
+        }
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('show');
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('overlay').classList.remove('show');
+        }
+
+        // Render sidebar
+        function renderSidebar() {
+            const content = document.getElementById('sidebarContent');
+            const tripNames = Object.keys(allTrips);
+
+            if (tripNames.length === 0) {
+                content.innerHTML = '<div class="empty-state">No saved trips yet.<br>Create your first trip!</div>';
+                return;
+            }
+
+            // Sort by lastModified date - latest first
+            const sortedTrips = tripNames.sort((a, b) => {
+                return new Date(allTrips[b].lastModified) - new Date(allTrips[a].lastModified);
+            });
+
+            const html = sortedTrips.map(name => {
+                const trip = allTrips[name];
+                const date = new Date(trip.lastModified).toLocaleDateString();
+                return `
+                    <div class="trip-item">
+                        <div onclick="viewTrip('${name}')" style="flex: 1; cursor: pointer;">
+                            <div class="trip-item-name">${name}</div>
+                            <div class="trip-item-date">Last modified: ${date}</div>
+                        </div>
+                        <button class="small-delete-btn" onclick="event.stopPropagation(); deleteTripFromMenu('${name}')" title="Delete">🗑️</button>
+                    </div>
+                `;
+            }).join('');
+
+            content.innerHTML = html;
+        }
+
+        // Delete trip from menu
+        function deleteTripFromMenu(tripName) {
+            showConfirm(
+                '🗑️',
+                'Delete Trip?',
+                `Delete "${tripName}"? This cannot be undone.`,
+                function() {
+                    delete allTrips[tripName];
+                    saveAllTrips();
+                    renderSidebar();
+                    showAlert('✅', 'Deleted', 'Trip deleted successfully!');
+                }
+            );
+        }
+
+        // Save new trip
+        function saveNewTrip() {
+            const tripName = document.getElementById('tripName').value.trim();
+            
+            if (!tripName) {
+                showAlert('⚠️', 'Missing Trip Name', 'Please enter a trip name');
+                return;
+            }
+
+            if (members.length === 0) {
+                showAlert('⚠️', 'No Members', 'Please add at least one member');
+                return;
+            }
+
+            if (expenses.length === 0) {
+                showAlert('⚠️', 'No Expenses', 'Please add at least one expense');
+                return;
+            }
+
+            if (!splitCount || splitCount === 0) {
+                showAlert('⚠️', 'Split Count Not Set', 'Please set split count');
+                return;
+            }
+
+            // Save trip
+            allTrips[tripName] = {
+                name: tripName,
+                members: members,
+                expenses: expenses,
+                splitCount: splitCount,
+                lastModified: new Date().toISOString()
+            };
+
+            saveAllTrips();
+            renderSidebar();
+
+            // Clear form
+            document.getElementById('tripName').value = '';
+            members = [];
+            expenses = [];
+            splitCount = 0;
+            document.getElementById('splitCount').value = '';
+            cancelEdit();
+            render();
+
+            showAlert('✅', 'Success!', `Trip "${tripName}" saved successfully!\n\nYou can view it from the menu (☰)`);
+        }
+
+        // View trip detail
+        function viewTrip(tripName) {
+            viewingTripName = tripName;
+            const trip = allTrips[tripName];
+
+            document.getElementById('tripDetailName').textContent = tripName;
+            document.getElementById('tripDetailDate').textContent = 
+                `Last modified: ${new Date(trip.lastModified).toLocaleString()}`;
+
+            // Members
+            const membersHTML = trip.members.map(m => 
+                `<div class="chip">${m.name}</div>`
+            ).join('');
+            document.getElementById('tripDetailMembers').innerHTML = membersHTML;
+
+            // Expenses
+            const expensesHTML = trip.expenses.map(e => 
+                `<div class="expense-item">
+                    <div class="expense-info">
+                        <div class="expense-desc">${e.description}</div>
+                        <div class="expense-meta">${e.memberName} • ${e.date}</div>
+                    </div>
+                    <div class="expense-amount">Rs.${e.amount.toFixed(2)}</div>
+                </div>`
+            ).join('');
+            document.getElementById('tripDetailExpenses').innerHTML = expensesHTML;
+
+            // Summary
+            const calc = calculateTripSettlement(trip);
+            let summaryHTML = `
+                <div class="summary-row">
+                    <span>Total Expenses:</span>
+                    <span class="summary-amount">Rs.${calc.total.toFixed(2)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Split Between:</span>
+                    <span class="summary-amount">${trip.splitCount} people</span>
+                </div>
+                <div class="summary-row">
+                    <span>Per Person Share:</span>
+                    <span class="summary-amount">Rs.${calc.perPerson.toFixed(2)}</span>
+                </div>
+                <div class="settlement-title">Settlement:</div>
+            `;
+
+            Object.keys(calc.settlement).forEach(name => {
+                const balance = calc.settlement[name];
+                let text, className;
+                if (balance > 0.01) {
+                    text = `Gets back Rs.${balance.toFixed(2)}`;
+                    className = 'get-back';
+                } else if (balance < -0.01) {
+                    text = `Owes Rs.${Math.abs(balance).toFixed(2)}`;
+                    className = 'owes';
+                } else {
+                    text = 'Settled ✓';
+                    className = 'settled';
+                }
+                summaryHTML += `
+                    <div class="summary-row">
+                        <span>${name}</span>
+                        <span class="${className}">${text}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('tripDetailSummary').innerHTML = summaryHTML;
+
+            showScreen('tripDetail');
+            closeSidebar();
+        }
+
+        // Edit trip
+        function editTrip() {
+            const trip = allTrips[viewingTripName];
+            
+            // Load trip data into form
+            document.getElementById('tripName').value = viewingTripName;
+            members = JSON.parse(JSON.stringify(trip.members));
+            expenses = JSON.parse(JSON.stringify(trip.expenses));
+            splitCount = trip.splitCount;
+            document.getElementById('splitCount').value = splitCount;
+
+            render();
+            showScreen('home');
+            showAlert('✏️', 'Edit Mode', 'Trip loaded for editing. Make changes and save.');
+        }
+
+        // Delete trip
+        function deleteCurrentTrip() {
+            showConfirm(
+                '🗑️',
+                'Delete Trip?',
+                `Are you sure you want to delete "${viewingTripName}"? This cannot be undone.`,
+                function() {
+                    delete allTrips[viewingTripName];
+                    saveAllTrips();
+                    renderSidebar();
+                    showScreen('home');
+                    showAlert('✅', 'Deleted', 'Trip deleted successfully!');
+                }
+            );
+        }
+
+        // Download trip report
+        function downloadTripReport() {
+            const trip = allTrips[viewingTripName];
+            const calc = calculateTripSettlement(trip);
+
+            let report = '=== FAMILY EXPENSE REPORT ===\n\n';
+            report += `Trip: ${viewingTripName}\n`;
+            report += `Date: ${new Date(trip.lastModified).toLocaleDateString()}\n\n`;
+            
+            report += 'EXPENSES:\n';
+            report += '----------------------------------------\n';
+            trip.expenses.forEach(e => {
+                report += `${e.memberName} - ${e.description}: Rs.${e.amount.toFixed(2)}\n`;
+            });
+            
+            report += '\nSUMMARY:\n';
+            report += '----------------------------------------\n';
+            report += `Total: Rs.${calc.total.toFixed(2)}\n`;
+            report += `Split between: ${trip.splitCount} people\n`;
+            report += `Per person: Rs.${calc.perPerson.toFixed(2)}\n\n`;
+            
+            report += 'SETTLEMENT:\n';
+            report += '----------------------------------------\n';
+            Object.keys(calc.settlement).forEach(name => {
+                const balance = calc.settlement[name];
+                if (balance > 0.01) {
+                    report += `${name} gets back Rs.${balance.toFixed(2)}\n`;
+                } else if (balance < -0.01) {
+                    report += `${name} owes Rs.${Math.abs(balance).toFixed(2)}\n`;
+                } else {
+                    report += `${name}: Settled ✓\n`;
+                }
+            });
+
+            const blob = new Blob([report], { type: 'text/plain; charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${viewingTripName.replace(/\s+/g, '_')}_report.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showAlert('📥', 'Success', 'Report downloaded!');
+        }
+
+        // Calculate settlement for a trip
+        function calculateTripSettlement(trip) {
+            const total = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
+            const perPerson = total / trip.splitCount;
+
+            const memberTotals = {};
+            trip.members.forEach(m => memberTotals[m.name] = 0);
+            trip.expenses.forEach(e => {
+                memberTotals[e.memberName] = (memberTotals[e.memberName] || 0) + e.amount;
+            });
+
+            const settlement = {};
+            Object.keys(memberTotals).forEach(name => {
+                settlement[name] = memberTotals[name] - perPerson;
+            });
+
+            return { total, perPerson, settlement };
+        }
+
+        // Show screen
+        function showScreen(screen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            if (screen === 'home') {
+                document.getElementById('homeScreen').classList.add('active');
+            } else if (screen === 'tripDetail') {
+                document.getElementById('tripDetailScreen').classList.add('active');
+            }
+        }
+
+        function showHomeScreen() {
+            showScreen('home');
+        }
+
+        // Add member
+        function addMember() {
+            const name = document.getElementById('memberName').value.trim();
+            if (name) {
+                members.push({ id: Date.now(), name: name });
+                document.getElementById('memberName').value = '';
+                render();
+            }
+        }
+
+        // Calculate sum from comma-separated amounts
+        function calculateSum() {
+            const input = document.getElementById('expenseAmount').value;
+            const sumDiv = document.getElementById('amountSum');
+            
+            // Check if input contains comma
+            if (input.includes(',')) {
+                // Split by comma and calculate sum
+                const numbers = input.split(',').map(n => parseFloat(n.trim())).filter(n => !isNaN(n));
+                
+                if (numbers.length > 0) {
+                    const total = numbers.reduce((sum, n) => sum + n, 0);
+                    sumDiv.textContent = `Total: Rs.${total.toFixed(2)} (${numbers.join(' + ')})`;
+                    sumDiv.style.display = 'block';
+                    // Store the total as a data attribute
+                    document.getElementById('expenseAmount').dataset.calculatedSum = total;
+                } else {
+                    sumDiv.style.display = 'none';
+                }
+            } else {
+                sumDiv.style.display = 'none';
+                delete document.getElementById('expenseAmount').dataset.calculatedSum;
+            }
+        }
+
+        // Delete member
+        function deleteMember(id) {
+            showConfirm('🗑️', 'Delete Member?', 'Remove this member?', function() {
+                members = members.filter(m => m.id !== id);
+                render();
+            });
+        }
+
+        // Update split display
+        function updateSplitDisplay() {
+            splitCount = parseInt(document.getElementById('splitCount').value) || 0;
+            document.getElementById('splitDisplay').textContent = 
+                `${splitCount} ${splitCount === 1 ? 'person' : 'people'}`;
+            render();
+        }
+
+        // Add/update expense
+        function addExpense() {
+            const memberId = parseInt(document.getElementById('memberSelect').value);
+            const desc = document.getElementById('expenseDesc').value.trim();
+            const amountInput = document.getElementById('expenseAmount');
+            
+            // Use calculated sum if available, otherwise parse the input
+            let amount;
+            if (amountInput.dataset.calculatedSum) {
+                amount = parseFloat(amountInput.dataset.calculatedSum);
+            } else {
+                amount = parseFloat(amountInput.value);
+            }
+
+            if (!memberId || !desc || !amount || amount <= 0) {
+                showAlert('⚠️', 'Missing Information', 'Please fill all fields with valid values');
+                return;
+            }
+
+            const member = members.find(m => m.id === memberId);
+
+            if (editingExpenseId) {
+                const idx = expenses.findIndex(e => e.id === editingExpenseId);
+                if (idx !== -1) {
+                    expenses[idx] = {
+                        id: editingExpenseId,
+                        memberId, memberName: member.name,
+                        description: desc, amount,
+                        date: expenses[idx].date
+                    };
+                }
+                cancelEdit();
+            } else {
+                expenses.push({
+                    id: Date.now(), memberId, memberName: member.name,
+                    description: desc, amount,
+                    date: new Date().toLocaleDateString()
+                });
+            }
+
+            document.getElementById('expenseDesc').value = '';
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('amountSum').style.display = 'none';
+            delete amountInput.dataset.calculatedSum;
+            document.getElementById('memberSelect').value = '';
+            render();
+        }
+
+        // Edit expense
+        function editExpense(id) {
+            const exp = expenses.find(e => e.id === id);
+            if (!exp) return;
+
+            editingExpenseId = id;
+            document.getElementById('memberSelect').value = exp.memberId;
+            document.getElementById('expenseDesc').value = exp.description;
+            document.getElementById('expenseAmount').value = exp.amount;
+
+            document.getElementById('expenseFormTitle').textContent = 'Edit Expense';
+            document.getElementById('expenseSubmitBtn').textContent = 'Update';
+            document.getElementById('expenseSubmitBtn').className = 'warning-btn';
+            document.getElementById('expenseCancelBtn').style.display = 'block';
+        }
+
+        // Cancel edit
+        function cancelEdit() {
+            editingExpenseId = null;
+            document.getElementById('memberSelect').value = '';
+            document.getElementById('expenseDesc').value = '';
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('amountSum').style.display = 'none';
+            delete document.getElementById('expenseAmount').dataset.calculatedSum;
+            document.getElementById('expenseFormTitle').textContent = 'Add Expense';
+            document.getElementById('expenseSubmitBtn').textContent = 'Add Expense';
+            document.getElementById('expenseSubmitBtn').className = '';
+            document.getElementById('expenseCancelBtn').style.display = 'none';
+        }
+
+        // Delete expense
+        function deleteExpense(id) {
+            showConfirm('🗑️', 'Delete Expense?', 'Remove this expense?', function() {
+                expenses = expenses.filter(e => e.id !== id);
+                render();
+            });
+        }
+
+        // Calculate current settlement
+        function calculateSettlement() {
+            if (splitCount === 0 || expenses.length === 0) return null;
+
+            const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const perPerson = total / splitCount;
+
+            const memberTotals = {};
+            members.forEach(m => memberTotals[m.name] = 0);
+            expenses.forEach(e => {
+                memberTotals[e.memberName] = (memberTotals[e.memberName] || 0) + e.amount;
+            });
+
+            const settlement = {};
+            Object.keys(memberTotals).forEach(name => {
+                settlement[name] = memberTotals[name] - perPerson;
+            });
+
+            return { total, perPerson, settlement };
+        }
+
+        // Render
+        function render() {
+            // Members
+            const membersHTML = members.map(m => 
+                `<div class="chip">${m.name}<button onclick="deleteMember(${m.id})">✕</button></div>`
+            ).join('');
+            document.getElementById('memberList').innerHTML = membersHTML;
+
+            // Member select
+            const selectHTML = '<option value="">-- Select Member --</option>' + 
+                members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+            document.getElementById('memberSelect').innerHTML = selectHTML;
+
+            // Expenses
+            if (expenses.length === 0) {
+                document.getElementById('expenseList').innerHTML = 
+                    '<div class="empty-state">No expenses added yet</div>';
+            } else {
+                const expHTML = expenses.map(e => 
+                    `<div class="expense-item">
+                        <div class="expense-info">
+                            <div class="expense-desc">${e.description}</div>
+                            <div class="expense-meta">${e.memberName} • ${e.date}</div>
+                        </div>
+                        <div class="expense-right">
+                            <div class="expense-amount">Rs.${e.amount.toFixed(2)}</div>
+                            <span class="action-icon" onclick="editExpense(${e.id})">✏️</span>
+                            <span class="action-icon" onclick="deleteExpense(${e.id})">🗑️</span>
+                        </div>
+                    </div>`
+                ).join('');
+                document.getElementById('expenseList').innerHTML = expHTML;
+            }
+
+            // Summary
+            const calc = calculateSettlement();
+            if (calc) {
+                document.getElementById('summary').style.display = 'block';
+                let summaryHTML = `
+                    <div class="summary-row">
+                        <span>Total:</span>
+                        <span class="summary-amount">Rs.${calc.total.toFixed(2)}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Per Person:</span>
+                        <span class="summary-amount">Rs.${calc.perPerson.toFixed(2)}</span>
+                    </div>
+                    <div class="settlement-title">Settlement:</div>
+                `;
+                Object.keys(calc.settlement).forEach(name => {
+                    const bal = calc.settlement[name];
+                    let text, cls;
+                    if (bal > 0.01) {
+                        text = `Gets back Rs.${bal.toFixed(2)}`;
+                        cls = 'get-back';
+                    } else if (bal < -0.01) {
+                        text = `Owes Rs.${Math.abs(bal).toFixed(2)}`;
+                        cls = 'owes';
+                    } else {
+                        text = 'Settled ✓';
+                        cls = 'settled';
+                    }
+                    summaryHTML += `<div class="summary-row"><span>${name}</span><span class="${cls}">${text}</span></div>`;
+                });
+                document.getElementById('summaryContent').innerHTML = summaryHTML;
+            } else {
+                document.getElementById('summary').style.display = 'none';
+            }
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
